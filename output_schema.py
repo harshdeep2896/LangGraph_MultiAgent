@@ -9,6 +9,13 @@ class AgentSelection(BaseModel):
     )
 
 
+class TaskClassification(BaseModel):
+    route: Literal["direct", "planned"] = Field(
+        description="Use direct for greetings or simple general-knowledge/conversation questions that one writer can answer without tools. Use planned for tasks needing research, database queries, code, charts, artifacts, approval, or multiple agents."
+    )
+    reason: str = Field(description="Brief reason for the routing decision.")
+
+
 class PlannedStep(BaseModel):
     description: str = Field(description="What this step should accomplish.")
     agent_name: str = Field(description="Must be one of the candidate agent names provided.")

@@ -175,7 +175,13 @@ def planner_node(
             (
                 "system",
                 "Break the task into an ordered list of steps. Each step must be assigned "
-                "to exactly one agent, chosen only from this list:\n" + candidate_desc,
+                "to exactly one agent, chosen only from this list:\n" + candidate_desc + "\n"
+                "Dependencies are mandatory: when research_agent and writer_agent are both "
+                "candidates, research_agent must run first and writer_agent must run after "
+                "it. Do not create a plan with writer_agent first. Do not execute the same "
+                "agent twice unless the task explicitly requires multiple separate work "
+                "products. For a simple greeting or conversation-only message, use writer_agent "
+                "as the single step.",
             ),
             ("user", state["task"] + prior_context),
         ]

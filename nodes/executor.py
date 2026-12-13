@@ -1,5 +1,6 @@
 from typing import Literal
 
+from langgraph.graph import END
 from langgraph.types import Command
 
 from state import AgentState
@@ -9,7 +10,7 @@ from .core import logger, get_agent_instance, get_registry_entry
 
 def executor_node(
     state: AgentState,
-) -> Command[Literal["executor_node", "planner_node", "human_review_node", "approval_node"]]:
+) -> Command[Literal["executor_node", "planner_node", "human_review_node", "approval_node", "__end__"]]:
     """
     Run plan[current_step_index] with its assigned worker agent (via registry).
     - success, agent requires_human_approval -> approval_node (gates continuing)
@@ -43,6 +44,10 @@ def executor_node(
     if idx + 1 < len(plan):
         update["current_step_index"] = idx + 1
         return Command(goto="executor_node", update=update)
+
+    if state.get("direct_answer"):
+        logger.info("[executor] direct answer complete, ending workflow")
+        return Command(goto=END, update=update)
 
     logger.info("[executor] all steps complete, moving to human_review_node")
     return Command(goto="human_review_node", update=update)

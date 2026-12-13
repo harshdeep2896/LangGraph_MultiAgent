@@ -1,6 +1,6 @@
 from state import AgentState
 
-from output_schema import AgentSelection, TaskContinuity
+from output_schema import AgentSelection, TaskClassification, TaskContinuity
 
 from .core import llm, logger, load_registry
 
@@ -53,6 +53,45 @@ def orchestrator_node(state: AgentState) -> dict:
             "messages": [("user", state["task"])],
         }
     # ─────────────────────────────────────────────────────────────────
+
+    classification: TaskClassification = llm.with_structured_output(TaskClassification).invoke(
+        [
+            (
+                "system",
+                "Classify whether this task needs a workflow plan or can be answered directly.\n"
+                "Return route='direct' for greetings, introductions, casual conversation, and "
+                "simple general-knowledge questions answerable from established knowledge "
+                "without using tools. The writer agent can answer these in one step.\n"
+                "Return route='planned' for tasks needing web research, database queries, SQL, "
+                "charts, code generation/testing, approval, prior artifacts, or coordination "
+                "between multiple agents. When uncertain whether current or external information "
+                "is needed, choose planned.",
+            ),
+            ("user", state["task"]),
+        ]
+    )
+
+    logger.info("[orchestrator] route=%s reason=%r", classification.route, classification.reason)
+
+    if classification.route == "direct":
+        return {
+            "candidate_agents": ["writer_agent"],
+            "messages": [("user", state["task"])],
+            "plan": [
+                {
+                    "step_id": 0,
+                    "description": state["task"],
+                    "agent_name": "writer_agent",
+                    "status": "pending",
+                    "result": None,
+                    "error": None,
+                }
+            ],
+            "current_step_index": 0,
+            "step_retry_counts": {},
+            "failure_reason": None,
+            "direct_answer": True,
+        }
 
     registry = load_registry()
     agent_list = "\n".join(f"- {a['name']}: {a['description']}" for a in registry["agents"])
@@ -117,6 +156,7 @@ def orchestrator_node(state: AgentState) -> dict:
         "current_step_index": 0,
         "step_retry_counts": {},
         "failure_reason": None,
+        "direct_answer": False,
     }
 
     prior_messages = state.get("messages") or []

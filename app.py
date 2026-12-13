@@ -152,8 +152,27 @@ def render_step(step: dict) -> None:
 
 def run_graph(task: str) -> None:
     config = {"configurable": {"thread_id": st.session_state.thread_id}}
+
+    prior_messages = []
+    for entry in st.session_state.history:
+        prior_messages.append(("user", entry["task"]))
+        result = entry.get("result") or {}
+        final_answer = result.get("draft") or result.get("sql_answer") or result.get("execution_result")
+        if final_answer:
+            prior_messages.append(("assistant", str(final_answer)))
+
     with st.spinner("Running..."):
-        result = graph.invoke({"task": task, "messages": []}, config=config)
+        result = graph.invoke(
+            {
+                "task": task,
+                "messages": [],
+                "conversation_history": [
+                    {"role": role, "content": content}
+                    for role, content in prior_messages
+                ],
+            },
+            config=config,
+        )
     st.session_state.history.append({"task": task, "result": result})
 
 

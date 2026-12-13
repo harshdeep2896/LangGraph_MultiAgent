@@ -18,25 +18,34 @@ class WriterAgent(BaseAgent):
         if state.get("execution_result"):
             artifacts += f"\n\nExecution output from that code:\n{state['execution_result']}"
 
-        if not research and not artifacts:
-            raise ValueError(
-                "writer_agent has nothing to write from — no research_output and no "
-                "session artifacts"
-            )
+        has_source_material = bool(research or artifacts)
+
+        conversation = ""
+        for message in state.get("conversation_history") or []:
+            role = message.get("role", "")
+            content = message.get("content", "")
+            if role == "user":
+                conversation += f"\nUser: {content}"
+            elif role == "assistant":
+                conversation += f"\nAssistant: {content}"
 
         response = llm.invoke(
             [
                 (
                     "system",
-                    "Write a short, clear answer to the user's task using the material "
-                    "below. Answer the question directly — do not restate the research "
-                    "bullets verbatim. If session artifacts are provided, ground the "
-                    "answer in what they actually contain. Say plainly if the material "
-                    "doesn't cover part of the question rather than guessing.",
+                    ("Write a short, clear answer to the user's task. Use the conversation "
+                     "history for questions about the user's identity or earlier messages. "
+                     "If source material is provided, answer from it and do not restate it verbatim. For "
+                     "simple greetings or introductions, reply directly and naturally. "
+                     "If session artifacts are provided, ground the answer in what they "
+                     "actually contain. Say plainly if the material doesn't cover part "
+                     "of the question rather than guessing."),
                 ),
                 (
                     "user",
-                    f"Task: {state['task']}\n\n"
+                    f"Conversation history:{conversation or ' No prior messages'}\n\n"
+                    f"Current task: {state['task']}\n\n"
+                    f"Source material available: {'yes' if has_source_material else 'no'}\n"
                     f"Research findings:\n{research or 'None provided'}"
                     f"{artifacts}",
                 ),

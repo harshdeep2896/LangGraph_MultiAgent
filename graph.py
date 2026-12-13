@@ -30,20 +30,20 @@ graph_builder.add_node("human_review_node", human_review_node)
 graph_builder.add_edge(START, "orchestrator_node")
 
 
-# The orchestrator may refuse a task outright (e.g. a read-only system asked
-# to delete data). In that case it returns no candidate_agents and a
-# failure_reason — there is nothing to plan, so we route straight to END
-# instead of handing an empty plan to the planner.
-def route_after_orchestrator(state: AgentState) -> Literal["planner_node", "__end__"]:
+# The orchestrator may refuse a task, route it directly to one agent, or
+# leave an empty plan for the planner to build from candidate agents.
+def route_after_orchestrator(state: AgentState) -> Literal["planner_node", "executor_node", "__end__"]:
     if state.get("failure_reason") and not state.get("candidate_agents"):
-        return END          # refusal path — skip planner entirely
-    return "planner_node"   # normal path
+        return END
+    if state.get("plan"):
+        return "executor_node"
+    return "planner_node"
 
 
 graph_builder.add_conditional_edges(
     "orchestrator_node",
     route_after_orchestrator,
-    {"planner_node": "planner_node", END: END},
+    {"planner_node": "planner_node", "executor_node": "executor_node", END: END},
 )
 # planner_node routes to executor_node (or END) itself via Command,
 # so no static edge here — a static edge would fight its goto.

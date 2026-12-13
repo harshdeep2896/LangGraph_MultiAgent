@@ -31,4 +31,6 @@ class AgentState(TypedDict):
     sql_columns: list[str] | None
     chart_json: str | None        # plotly fig.to_json()
     chart_spec: dict | None       # {chart_type, x, y, title, reason}
+    direct_answer: bool
+    conversation_history: list[dict[str, str]]
 
