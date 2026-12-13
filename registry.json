@@ -1,0 +1,53 @@
+{
+  "agents": [
+    {
+      "name": "research_agent",
+      "module": "agents.research_agent",
+      "class": "ResearchAgent",
+      "description": "GENERAL-PURPOSE — usable standalone or alongside any other agents, for any kind of task. Gathers current information via Tavily web search and also reads artifacts produced earlier in this session (generated code, approach, execution output), then summarizes with an LLM. For coding tasks, use broadly — current best practices, idioms, and syntax for any relevant language, library, framework, or dependency version involved, not just the language itself. Can also inform the coding-pipeline group below if it's in use. Produces raw findings only: for an informational task with no coding pipeline, always pair it with writer_agent, which turns those findings into the actual answer."
+    },
+    {
+      "name": "writer_agent",
+      "module": "agents.writer_agent",
+      "class": "WriterAgent",
+      "description": "GENERAL-PURPOSE — usable standalone or alongside any other agents, for any kind of task. Drafts a clear written answer/summary from research findings and from artifacts produced earlier in this session (generated code, execution output). The right choice for informational questions, explanations, and summaries — including follow-up questions *about* code already written this session (what it needs installed, how it works, why it failed) that don't require writing or changing any code. Pair it with research_agent, which runs first and gathers the material."
+    },
+    {
+      "name": "approach_agent",
+      "module": "agents.approach_agent",
+      "class": "ApproachAgent",
+      "description": "CODING-PIPELINE GROUP (approach_agent, code_agent, sandbox_agent, evaluator_agent) — these four run together as a unit, only when the task genuinely requires writing, testing, and evaluating new code. Never select just one or two of this group in isolation. Pre-code design sign-off — proposes requirements, approach/design, chosen libraries with versions, and rationale, BEFORE code_agent writes anything. Runs after any initial research_agent step and before code_agent. Its output requires human approval before the plan proceeds.",
+      "requires_human_approval": true
+    },
+    {
+      "name": "code_agent",
+      "module": "agents.code_agent",
+      "class": "CodeAgent",
+      "description": "CODING-PIPELINE GROUP (approach_agent, code_agent, sandbox_agent, evaluator_agent) — these four run together as a unit, only when the task genuinely requires writing, testing, and evaluating new code. Never select just one or two of this group in isolation. Writes complete, runnable Python code for the task, following the approved approach."
+    },
+    {
+      "name": "sandbox_agent",
+      "module": "agents.sandbox_agent",
+      "class": "SandboxAgent",
+      "description": "CODING-PIPELINE GROUP (approach_agent, code_agent, sandbox_agent, evaluator_agent) — these four run together as a unit, only when the task genuinely requires writing, testing, and evaluating new code. Never select just one or two of this group in isolation. Executes previously generated Python code in a disposable E2B cloud sandbox and captures its output. Missing packages are installed automatically inside that sandbox."
+    },
+    {
+      "name": "evaluator_agent",
+      "module": "agents.evaluator_agent",
+      "class": "EvaluatorAgent",
+      "description": "CODING-PIPELINE GROUP (approach_agent, code_agent, sandbox_agent, evaluator_agent) — these four run together as a unit, only when the task genuinely requires writing, testing, and evaluating new code. Never select just one or two of this group in isolation. Judges whether code execution output satisfies the task's requirements and best practices, using research_agent's best-practices notes if available."
+    },
+    {
+      "name": "sql_agent",
+      "module": "agents.sql_agent",
+      "class": "SqlAgent",
+      "description": "DATA GROUP (sql_agent, artist_agent). sql_agent is standalone — select it alone for any question answerable from the e-commerce database (customers, orders, products, categories, payments, reviews, revenue, counts, rankings, trends over time). It explores the schema and runs read-only SQL, returning a concise insight plus the structured result rows. Do NOT use it for general web knowledge — that's research_agent. Add artist_agent alongside it only when the user wants the result visualised as a chart or graph."
+    },
+    {
+      "name": "artist_agent",
+      "module": "agents.artist_agent",
+      "class": "ArtistAgent",
+      "description": "DATA GROUP (sql_agent, artist_agent). artist_agent is NEVER standalone — it turns sql_agent's result rows into a Plotly chart and cannot query the database itself. Select it only together with sql_agent, when the task asks for a chart, graph, plot, or visualisation of e-commerce data. If the user just wants a number or a written answer, use sql_agent alone."
+    }
+  ]
+}
